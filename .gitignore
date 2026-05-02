@@ -1,0 +1,27 @@
+# LaTeX build artifacts
+latex/*.aux
+latex/*.log
+latex/*.toc
+latex/*.out
+latex/*.fls
+latex/*.synctex.gz
+latex/*.fdb_latexmk
+latex/*.bbl
+latex/*.blg
+latex/*.lof
+latex/*.lot
+
+# R artifacts
+.Rhistory
+.RData
+.Rproj.user/
+*.Rproj
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Editor directories
+.vscode/
+.idea/

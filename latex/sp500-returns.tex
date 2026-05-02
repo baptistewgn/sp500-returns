@@ -1,0 +1,301 @@
+\documentclass[a4paper, 12pt]{article}
+
+% Core Packages for Document Formatting
+\usepackage{xcolor,pagecolor} % For color and page background customization
+\usepackage{amsfonts,amsmath,amsthm,mathtools} % Math symbols, fonts, theorems, and additional tools
+\usepackage{graphicx} % For including images
+\usepackage{float} % For positioning figures and tables
+\usepackage[nottoc]{tocbibind} % For table of content
+\renewcommand{\contentsname}{Table des matières}
+\usepackage{placeins} % For floating object (figures)
+
+% Path to Images
+\graphicspath{ {../images/} }
+
+% Packages for Appendix and Code Listings
+\usepackage[utf8]{inputenc} % To handle UTF-8 input.
+\usepackage[title]{appendix} % To create appendices with titles
+\usepackage{listings} % For including and formatting code listings
+
+% Custom Colors for Listings
+\definecolor{airforceblue}{rgb}{0.36, 0.54, 0.66} % Used for comments in listings
+\definecolor{amaranth}{rgb}{0.9, 0.17, 0.31} % Used for keywords in listings
+\definecolor{asparagus}{rgb}{0.53, 0.66, 0.42} % Used for strings in listings
+\definecolor{codegray}{rgb}{0.5, 0.5, 0.5} % Used for line numbers in listings
+\definecolor{backcolour}{rgb}{0.95, 0.95, 0.92} % Background color for code listings
+
+% Configuration for Listings (Code Blocks)
+\lstset{
+  basicstyle=\ttfamily\small, % Font style and size for code
+  backgroundcolor=\color{backcolour}, % Background color for code blocks
+  keywordstyle=\color{amaranth}, % Color for keywords
+  commentstyle=\color{airforceblue}, % Color for comments
+  stringstyle=\color{asparagus}, % Color for strings
+  numberstyle=\tiny\color{codegray}, % Style for line numbers
+  numbers=left, % Display line numbers on the left
+  numbersep=5pt, % Distance between line numbers and code
+  breaklines=true, % Automatically break long lines
+  showstringspaces=false % Do not highlight spaces in strings
+}
+
+% Configuration hyperlinks 
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    filecolor=magenta,      
+    urlcolor=blue,
+    pdftitle={sp500-returns},
+    pdfpagemode=FullScreen,
+    }
+\urlstyle{same}
+
+% Document Title, Author, and Date
+\title{Analyse des Rendements du S\&P 500\\ 
+	Compléments et Critique d’une Approche Vulgarisée}
+\author{Baptiste W.}
+\date{December 2024}
+
+% Title page
+\begin{document}
+
+\maketitle
+\pagecolor{white}
+
+\noindent
+\emph{Foreword}\\
+\emph{Since the video we’re discussing is in French, I’ve decided to write this analysis in French to connect more effectively with a French-speaking audience. I want to be clear from the start : this isn’t about criticizing the author of the video. On the contrary, I really appreciate the simplicity of their approach—it’s a great way to introduce key ideas. My goal here is to take things a step further, diving into some fundamental concepts of time-series statistics and offering a more detailed perspective to complement what’s already been shared.}\
+\emph{Also, all the figures and tables you’ll see in this analysis are my own work, unless I’ve explicitly mentioned a different source. Thanks for reading, and I hope you enjoy this exploration !}\\
+
+% Introduction
+\section*{Introduction}
+
+Une récente présentation vidéo nommée \href{https://www.youtube.com/watch?v=88OHa9UWuwo&t=1s}{Stratégie Rentable à Copier Facilement et Automatiquement} par la chaîne Elliot Hewitt - YoungTraderWealth, parue le 22 décembre 2024 sur Youtube met en avant le S\&P 500 comme un investissement rentable à long terme, en s'appuyant sur des \emph{bar charts} illustrants la fréquence des gains et pertes annuels. L'auteur se base par exemple sur le nombre d'occurrences dépassants un seuil arbitraire en positif contre le nombre d'occurrences dépassants l'opposé de ce même seuil (négatif) pour justifier la "rentabilité" de la stratégie, autrement dit le biais haussier à long terme. Bien que cette approche ait une valeur pédagogique, elle manque de rigueur scientifique et laisse plusieurs questions fondamentales sans réponse.\\
+
+Cette note propose une analyse complémentaire et critique, basée sur des méthodes statistiques solides et l'étude des rendements mensuels bruts du S\&P 500 entre 1928 et 2024. L'objectif est de fournir un cadre analytique robuste pour expliquer pourquoi l'indice présente un biais haussier à long terme et de démontrer que les observations présentées dans la vidéo sont incomplètes voire simplistes.
+
+\tableofcontents
+\pagebreak
+
+% Fondements Théoriques
+\section{Fondements Théoriques : Les Quatre Premiers Moments}
+
+Pour évaluer la distribution des rendements, nous nous appuyons sur les quatre premiers moments statistiques, qui permettent de caractériser la tendance centrale, la dispersion, l'asymétrie, et la présence d'événements extrêmes (dans les "queues" de la distribution). Cette approche contraste avec la simple observation visuelle des \emph{bar charts}.\\
+
+Pour analyser les propriétés statistiques des rendements, nous faisons l'hypothèse que ces rendements sont représentés par une variable aléatoire à valeur réelle $r_t$. La distribution de la variable aléatoire $r_t$ est alors appelée la distribution des rendements. Comme toute variable aléatoire, elle a une fonction de densité de probabilité (probability density function "PDF") et une fonction de répartition cumulée (cumulative density function "CDF").\\
+
+A présent, nous noterons $f_R(r)$ la fonction de densité de probabilité (i.e., PDF) et $F_R(r)$ la fonction de répartition cumulée (i.e., CDF).\\
+
+Nous faisons, dans ce document, l'hypothèse que les rendements $r_t$ suivent une distribution Gaussienne (i.e., normale) $r_t \sim \mathcal{N} (\mu, \sigma^2)$ avec $\mu$ le rendement attendu et $\sigma^2$ la variance des rendements. Ainsi, la fonction de densité de probabilité et la fonction de répartition cumulée sont définies par :
+
+$$ 
+f_r(r) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(r-\mu)^2}{2\sigma^2}\right)
+$$
+et, 
+$$
+F_r(r) = \int_{-\infty}^{r}f_r(x)dx
+$$
+
+La fonction de densité de probabilité (PDF) décrit l'ensemble de la distribution des rendements, mais parfois, il est préférable de se concentrer sur des moments particuliers de la distribution des rendements.
+
+Le $j$-ième moment \textbf{non central} de $R_t$ est défini comme :
+$$
+m_j = \mathbb{E}[R_t^j] = \int_{-\infty}^{\infty}x^jf_r(x)dx
+$$
+
+Le $j$-ième moment \textbf{central} de $R_t$ est défini comme :
+$$
+m_j = \mathbb{E}[(R_t - m_1)^j] = \int_{-\infty}^{\infty}(x - m_1)^j f_r(x)dx
+$$
+
+où $m_1$ est le premier moment non central, c'est-à-dire la moyenne de la distribution des rendements. Pour notre analyse, nous allons nous concentrer sur les quatre premiers moments, à savoir :
+\begin{itemize}
+	\item[--] Moyenne, \emph{mean} ;
+	\item[--] Variance, \emph{variance} ;
+	\item[--] Asymétrie, \emph{skewness} ;
+	\item[--] Aplatissement, \emph{kurtosis}.
+\end{itemize}
+	
+\subsection{Moyenne}
+
+La moyenne des rendements reflète la tendance centrale. Une moyenne positive indique un biais haussier sur le long terme et peut être calculée comme suit :
+$$
+\mu = m_1 = \mathbb{E}[r_t] = \int_{-\infty}^{\infty}xf_r(x)dx %\frac{1}{N}\sum_{t=1}^{N}r_t
+$$
+où $r_t$ représente le rendement au temps $t$.
+
+\subsection{Variance}
+
+La variance des rendements $r_t$ est définie comme :
+
+$$
+\sigma^2 = \mathbb{V}[r_t] = \mathbb{E}[(r_t - \mu)^2] = \int_{-\infty}^{\infty}(x - \mu)^2f_r(x)dx
+$$
+
+La volatilité correspond à l'écart-type de la variance de la distribution des rendements :
+
+$$
+\sigma = \sqrt{\sigma^2} = \sqrt{\mathbb{V}[r_t]}
+$$
+
+La variance et la volatilité sont des indicateurs de la dispersion des données autour de la moyenne.
+
+\subsection{Asymétrie}
+
+L'asymétrie de la distribution des rendements est mesurée par le troisième moment central, défini comme :
+
+$$
+\mu_3 = \mathbb{E}[(r_t - \mu)^3] = \int_{-\infty}^{\infty} (x - \mu)^3 f_r(x) \, dx
+$$
+
+Le coefficient d'asymétrie (standardisé) est défini comme :
+
+$$
+S(r_t) = \mathbb{E}\left[\left(\frac{r_t - \mu}{\sigma}\right)^3\right]=\frac{\mu_3}{\sigma^3}
+$$
+
+Dans notre analyse, nous utiliserons le coefficient d'asymétrie\footnote{\textbf{Attention :} dans la plupart des études et logiciels, c'est le coefficient d'asymétrie qui est utilisé, et non le troisième moment central.} pour caractériser notre distribution. Ainsi, un coefficient légèrement positive suggèrera que des gains exceptionnels influencent la distribution. \\
+
+Le coefficient d'asymétrie ($S(r_t)$) mesure la dissymétrie de la fonction de densité de probabilité (PDF) :
+\begin{itemize}
+	\item[--] Si $S(r_t) < 0$ : la distribution est asymétrique à gauche. Les pertes importantes sont plus probables que les gains importants.
+	\item[--] Si $S(r_t) > 0$ : la distribution est asymétrique à droite. Les gains importants sont plus probables que les pertes importantes.
+	\item[--] Si $S(r_t) = 0$ : la distribution est symétrique (exemple : normale, Student, etc.).
+\end{itemize}
+
+\subsection{Aplatissement}
+
+La kurtosis de la distribution des rendements est mesurée par le quatrième moment central, défini comme :
+
+$$
+\mu_4 = \mathbb{E}[(r_t - \mu)^4] = \int_{-\infty}^{\infty} (x - \mu)^4 f_r(x)dx
+$$
+
+Le coefficient de kurtosis\footnote{\textbf{Attention :} dans la plupart des études et logiciels, ce sont le coefficient de kurtosis ou le coefficient d'excès de kurtosis qui sont utilisés, et non le quatrième moment central.} (standardisé) est défini comme :
+
+$$
+K(r_t) = \mathbb{E}\left[\left(\frac{r_t - \mu}{\sigma}\right)^4\right]
+$$
+
+Le coefficient d'excès de kurtosis est défini comme :
+
+$$
+K(r_t)-3
+$$
+
+\begin{itemize}
+	\item[--] Si $K(r_t) = 3$ :  La distribution est mésokurtique. Exemple : la distribution normale.
+	\item[--] Si $K(r_t) < 3$ :  La distribution est dite platykurtique. Les grandes réalisations, positives ou négatives, de $r_t$ sont moins probables (par rapport à la distribution normale).
+	 \item[--] Si $K(r_t) > 3$ :  La distribution est dite leptokurtique. Les grandes réalisations, positives ou négatives, de $r_t$ sont plus probables (par rapport à la distribution normale).
+\end{itemize}
+
+En règle générale, si la distribution des rendements est supposée suivre une distribution normale telle que $r_t \sim \mathcal{N}(\mu, \sigma^2)$, alors :
+\begin{align*}
+	\mathbb{E}[r_t] &= \mu \\
+	\mathbb{V}(r_t) &= \sigma^2 \\
+	S(r_t) &= 0 \\
+	K(r_t) &= 3
+\end{align*}
+
+Ainsi, la distribution normale est, par définition, centrée autour de $\mu$, symétrique et mésokurtique.
+
+% Méthodologie
+\section{Méthodologie d'Analyse}
+
+Notre analyse de l'indice S\&P 500 repose sur les rendements simples mensuels, calculés comme suit :
+
+$$
+\tilde{r_t} \equiv \tilde{r_t}(1) = \frac{p_t-p_{t-1}}{p_{t-1}}
+$$
+
+où $p_t$ est le prix ajusté du S\&P 500 à la fin de la période $t$. Ces rendements reflètent les fluctuations concrètes de capital d'un investisseur. L'étude des rendements logarithmiques peut compléter cette analyse, mais elle n'est pas explorée ici. Par soucis de simplification nous noterons $r_t$ les rendements simples de notre actif.\\
+
+Nous allons donc étudier le comportement statistique des rendements simples mensuels du ticker GSPC (source : Yahoo Finance) sur la période 1928-2024 en utilisant \texttt{R} et les librairies \texttt{quantmod} et \texttt{PerformanceAnalytics}. Le code source utilisé peut être trouvé en Annexe A.
+
+% Résultats
+\section{Résultats : Moments Statistiques du S\&P 500 (1928–2024)}
+
+\begin{table}[h!]
+	\centering
+	\begin{tabular}{| l | l |}
+	\hline
+	Moyenne  				& 0.006406121   	\\ \hline
+	Variance 				& 0.002876575   	\\ \hline
+	Volatilité  				& 0.05363372 	 	\\ \hline
+	Asymétrie (coeff.)		& 0.1105204   		\\ \hline
+	Excès d'aplatissement (coeff.)\footnote{Valeur rapportée par \texttt{PerformanceAnalytics::kurtosis()} avec l'option par défaut \texttt{method = "excess"}, i.e., $K(r_t) - 3$. La distribution normale donne un excès nul ; toute valeur positive indique une distribution leptokurtique.} 	& 7.761502 		\\ \hline
+	\end{tabular}
+	\caption{S\&P 500 : Moments Statistiques}
+	\label{tab:moments}
+\end{table}
+
+La présentation vidéo semble expliquer que le S\&P 500 présente une trajectoire ascendante à long terme, illustrée par la fréquence des barres vertes (gains). \textbf{L'explication quantitative de ce \emph{drift} positif est la moyenne mensuelle positive de 0,64\%. Annualisée, elle confirme un biais positif sur le long terme.}\\
+
+\begin{figure}[h]
+	\centering
+	\includegraphics[scale=0.2]{performanceSummary.png}
+	\caption{S\&P 500 : Résumé de Performance}
+	\label{fig:ps}
+\end{figure}
+
+\FloatBarrier
+
+La vidéo ne semble pas faire de mention explicite ou implicite de la volatilité et de l'écart-type des rendements. Pourtant, avec un écart-type de 5,36\%, les rendements varient considérablement à court terme. Cela montre que le risque à court terme n'est pas non-significatif. \textbf{Les fréquences des rendements seules ne sont pas suffisantes pour attester de la performance d'une stratégie. Les rendements doivent en permanence être couplés à une mesure de risque pour former un couple de 'Risque-Rendement' qui peut être ensuite comparé entre stratégies.}\\
+
+En ce qui concerne l'asymétrie des rendements, la vidéo fait mention de barres vertes plus longues qui dominent la distribution des rendements (bien que le terme de "distribution" ne soit jamais utilisé dans la vidéo).
+\textbf{En termes plus rigoureux, le coefficient de skewness positif (0,11) montre que la distribution est asymétrique à droite et donc que les mois les mois exceptionnellement haussiers sont plus probables que les mois baissiers. Ce phénomène n’est pas clair sur les \emph{bar charts}.} \\
+
+\FloatBarrier
+
+\begin{figure}[h]
+	\centering
+	\includegraphics[scale=0.25]{distributionReturns.png}
+	\caption{S\&P 500 : Distribution des Rendements Mensuels (Jan. 1928 - Juin 2024)}
+	\label{fig:dr}
+\end{figure}
+
+Pour ce qui est de l'aplatissement de la distribution, les \emph{bar charts} présentés ne permettent pas d'identifier de fréquences anormales d'événements extrêmes. \textbf{L'excès de kurtosis élevé (7,76) de notre distribution (qui est ici, leptokurtique) indique que les grandes réalisations, positives ou négatives, sont plus probables que ce que prédirait une distribution normale. Dans notre cas, en combinant ce résultat avec la skewness positive observée précédemment, nous pouvons en déduire que les rendements positifs de grande ampleur sont relativement plus probables, ce qui confirme notre observation d'un biais positif sur le long terme.} Notons également que ces deux résultats — skewness $\neq 0$ et excès de kurtosis $\neq 0$ — conduisent formellement au rejet de l'hypothèse gaussienne introduite en Section 1 : la distribution empirique des rendements du S\&P 500 n'est pas normale.\\
+
+\section{Autres Limites de l'Approche de l'Auteur}
+
+L'auteur mesure la fréquence des années avec des rendements supérieurs +20\% ou +40\% pour illustrer la rentabilité.\\
+Limites de cette approche :
+\begin{itemize}
+	\item[--] Les seuils sont arbitraires et n’expliquent pas la dynamique globale.
+	\item[--] Ils ignorent les pertes qui peuvent annuler les gains sur plusieurs périodes.
+	\item[--] L’analyse descriptive n’explore ni la volatilité, ni les risques liés aux \emph{fat tails}.
+\end{itemize}
+	
+De plus, un des messages clés de la vidéo est qu'il est inutile de timer le marché. Ce point trouve un fondement quantitatif dans notre analyse : la moyenne positive et la skewness positive montrent que les gains sont concentrés sur un faible nombre de mois exceptionnellement haussiers. Or, ces mois ne peuvent être anticipés de manière fiable — leur survenance est précisément ce que la leptokurticité rend imprévisible. Le coût de manquer ces quelques périodes est disproportionné sur le long terme, ce qui rend toute stratégie de synchronisation systématiquement contre-productive. Ce raisonnement est plus précis que celui de la vidéo, qui présente cette conclusion comme une évidence visuelle sans en fournir la justification statistique.
+
+\section{Conclusion}
+
+L'analyse statistique des rendements mensuels du S\&P 500 entre 1928 et 2024 confirme et enrichit certaines affirmations présentées dans la vidéo étudiée, tout en soulignant des limites méthodologiques majeures. En étudiant les moments statistiques de la distribution des rendements, nous avons démontré que la tendance haussière de l'indice repose sur des fondements quantifiables et rigoureux :
+
+\begin{itemize}
+	\item[--] Une \textbf{moyenne mensuelle positive} de 0,64\% (environ 8\% annualisés), qui constitue le \emph{drift} à long terme et explique pourquoi le S\&P 500 tend à s'apprécier sur des périodes longues.
+	\item[--] Une \textbf{volatilité significative} de 5,36\% par mois, rappelant que les fluctuations à court terme peuvent être importantes, nécessitant une gestion du risque adaptée pour les investisseurs sensibles à la volatilité.
+	\item[--] Un \textbf{coefficient de skewness légèrement positif} (0,11), indiquant que quelques mois exceptionnels à la hausse influencent fortement la performance globale. Cette asymétrie positive explique en partie pourquoi des approches passives, telles que l'investissement régulier dans l'indice, capturent cette tendance haussière sans nécessiter de synchronisation précise du marché.
+	\item[--] Un \textbf{excès de kurtosis élevé} (7,76), signalant des \emph{fat tails} dans la distribution, c'est-à-dire une fréquence accrue d'événements extrêmes par rapport à une distribution normale. Cette leptokurticité met en lumière le risque sous-jacent de fortes baisses, mais aussi l'opportunité de gains substantiels lors de hausses soudaines.
+\end{itemize}
+
+Ces résultats permettent de dépasser les observations simplistes fondées sur les \emph{bar charts} présentés dans la vidéo. Ils montrent que le S\&P 500, bien qu'exposé à des risques de volatilité et d'événements extrêmes, présente des caractéristiques statistiques robustes favorisant une appréciation à long terme.\\
+
+Nous soulignons également les limites de l'approche basée sur la fréquence d'années aux rendements supérieurs à +20\% ou +40\% : cette méthode ne rend pas compte des caractéristiques essentielles de la distribution des rendements, notamment la variance, l'asymétrie, et l'importance des queues épaisses. Par ailleurs, l'idée avancée dans la vidéo selon laquelle il est inutile de \emph{timer} le marché trouve un fondement partiel dans notre analyse : la skewness et la kurtosis montrent que quelques périodes de gains significatifs suffisent à contrebalancer les pertes et à assurer la croissance du capital pour les investisseurs à long terme.\\
+
+Enfin, cette analyse invite à la prudence : bien que le S\&P 500 affiche une moyenne positive et un biais haussier, la volatilité et les \emph{fat tails} imposent une gestion du risque appropriée pour éviter les effets adverses des baisses extrêmes.\\
+
+En conclusion, une analyse quantitative rigoureuse des rendements permet de valider les arguments fondamentaux tout en offrant une perspective plus nuancée et scientifiquement robuste, essentielle pour éclairer les décisions d’investissement.
+
+\pagebreak
+
+\begin{appendices}
+\section{Source Code R}
+
+Below is the R code used for the analysis of the S\&P 500 Returns.
+
+\lstinputlisting[language=R]{../code/SP500returns.R}
+
+\end{appendices}
+
+\end{document}
